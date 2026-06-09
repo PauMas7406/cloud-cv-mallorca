@@ -45,9 +45,19 @@ async function updateVisitorCounter() {
         // Parsejem la resposta JSON
         const data = await response.json();
         
+        // La Lambda retorna {statusCode, headers, body} per API Gateway NO proxy
+        // Extraiem el valor real de visites del body
+        let visites;
+        if (data.body) {
+            const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
+            visites = body.visites;
+        } else if (data.visites !== undefined) {
+            visites = data.visites;
+        }
+        
         // Actualitzem el comptador a la interfície
-        if (data.visites !== undefined) {
-            counterElement.textContent = formatNumber(data.visites);
+        if (visites !== undefined) {
+            counterElement.textContent = formatNumber(visites);
             counterElement.classList.add('updated');
             
             // Eliminem la classe d'animació després de completar-la
@@ -98,6 +108,10 @@ async function getVisitorCount() {
         }
 
         const data = await response.json();
+        if (data.body) {
+            const body = typeof data.body === 'string' ? JSON.parse(data.body) : data.body;
+            return body.visites || 0;
+        }
         return data.visites || 0;
         
     } catch (error) {
